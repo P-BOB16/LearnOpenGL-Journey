@@ -2,6 +2,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include "Shader.h"
+#include <stb/stb_image.h>
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow* window);
@@ -54,11 +55,14 @@ int main()
 		1, 2, 3  //second triangle
 	};
 
-	//setting up VAO & VBO
-	unsigned int VBO, VAO, EBO;
+	//setting up VAO, VBO, EBO, TEXTURE
+	unsigned int VBO, VAO, EBO, texture;
+	//creating objects for each
 	glGenVertexArrays(1, &VAO);
 	glGenBuffers(1, &VBO);
 	glGenBuffers(1, &EBO);
+	glGenTextures(1, &texture);
+
 	glBindVertexArray(VAO);//bind Vertex Array object
 
 	//copy out vertices array in a vertex buffer for OpenGl to use
@@ -68,6 +72,27 @@ int main()
 	//copy our index array in a element buffer for OpenGl to use
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+
+	glBindTexture(GL_TEXTURE_2D, texture);//binding the texture to GL_TEXTURE_2D
+	//set the texture wrapping/filtering options(on the currently bound texture objects)
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	//loading the jpg image file using stbi_load funciton
+	int width, height, nrChannels;
+	unsigned char* data = stbi_load("container.jpg", &width, &height, &nrChannels, 0);
+	if (data)
+	{
+		//generating the texture from the image
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+		glGenerateMipmap(GL_TEXTURE_2D);
+	}
+	else
+	{
+		std::cout << "FAILED TO LOAD TEXTURE" << std::endl;
+	}
+	stbi_image_free(data);
 
 	//pointing to the address of the vertex data for OpenGl
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
