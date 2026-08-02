@@ -1,1 +1,1 @@
-# LearnOpenGL
+# Learning OpenGL
