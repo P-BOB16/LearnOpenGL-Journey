@@ -7,6 +7,8 @@
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow* window);
 
+float change = 0.5f;
+
 int main()
 {
 	//initiallizing glfw, specifying the openGl version (3.3) and loading the core profile verison of openGl
@@ -44,10 +46,10 @@ int main()
 	float vertices[] = 
 	{
 		// positions			// colors       // texture coords
-		0.5f,  0.5f, 0.0f,    1.0f, 0.0f, 0.0f,   1.0f, 1.0f, // top right
-		0.5f, -0.5f, 0.0f,    0.0f, 1.0f, 0.0f,   1.0f, 0.0f, // bottom right
+		0.5f,  0.5f, 0.0f,    1.0f, 0.0f, 0.0f,   2.0f, 2.0f, // top right
+		0.5f, -0.5f, 0.0f,    0.0f, 1.0f, 0.0f,   2.0f, 0.0f, // bottom right
 	   -0.5f, -0.5f, 0.0f,    0.0f, 0.0f, 1.0f,   0.0f, 0.0f, // bottom left
-	   -0.5f,  0.5f, 0.0f,    1.0f, 1.0f, 0.0f,   0.0f, 1.0f  // top left 
+	   -0.5f,  0.5f, 0.0f,    1.0f, 1.0f, 0.0f,   0.0f, 2.0f  // top left 
 	};
 
 	unsigned int indices[] =
@@ -77,8 +79,8 @@ int main()
 
 	glBindTexture(GL_TEXTURE_2D, texture);//binding the texture object to GL_TEXTURE_2D
 	// set the texture wrapping/filtering options (on the currently bound texture object)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	// loading the texture to the RAM from hard drive
@@ -99,15 +101,15 @@ int main()
 
 	glBindTexture(GL_TEXTURE_2D, texture1);
 	// set the texture wrapping/filtering options (on the currently bound texture object)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 	data = stbi_load("Assets/Textures/awesomeface.png", &width, &height, &nrChannels, 0);
 	if (data)
 	{
 		//Transferring the image data from RAM to the GPU
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
 		glGenerateMipmap(GL_TEXTURE_2D);
 	}
 	else
@@ -129,8 +131,8 @@ int main()
 	glClearColor(0.2f, 0.3f, 0.4f, 1.0f);
 
 	ourShader.use();
-	ourShader.setInt("texture", 0);
-	ourShader.setInt("texture1", 1);
+	ourShader.setInt("texture1", 0);
+	ourShader.setInt("texture2", 1);
 
 	//render loop/Game loop
 	while (!glfwWindowShouldClose(window)) 
@@ -144,6 +146,7 @@ int main()
 		glBindTexture(GL_TEXTURE_2D, texture);
 		glActiveTexture(GL_TEXTURE1);
 		glBindTexture(GL_TEXTURE_2D, texture1);
+		ourShader.setFloat("change", change);
 		glBindVertexArray(VAO);
 		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 		glBindVertexArray(0);
@@ -165,8 +168,21 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 }
 
 //esc to close window
-void processInput(GLFWwindow* window) 
+void processInput(GLFWwindow* window)
 {
 	if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
 		glfwSetWindowShouldClose(window, true);
+
+	if ((glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) && change <= 1.0f)
+	{
+		change+= 0.01f;
+		std::cout << change << std::endl;
+	}
+
+	if ((glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS) && change >=0)
+	{
+		change-= 0.01f;
+		std::cout << change << std::endl;
+	}
 }
+
