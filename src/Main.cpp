@@ -2,7 +2,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include "Shader.h"
-#include "stp.cpp"
+#include <stb/stb_image.h>
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow* window);
@@ -43,25 +43,27 @@ int main()
 	//vertex data
 	float vertices[] = 
 	{
-		 -0.5f,  0.5f, 0.0f,//top left
-		 -0.5f, -0.5f, 0.0f,//bottom left
-		  0.5f,  0.5f, 0.0f,//top right
-		  0.5f, -0.5f, 0.0f //bottom right
+		// positions			// colors       // texture coords
+		0.5f,  0.5f, 0.0f,    1.0f, 0.0f, 0.0f,   1.0f, 1.0f, // top right
+		0.5f, -0.5f, 0.0f,    0.0f, 1.0f, 0.0f,   1.0f, 0.0f, // bottom right
+	   -0.5f, -0.5f, 0.0f,    0.0f, 0.0f, 1.0f,   0.0f, 0.0f, // bottom left
+	   -0.5f,  0.5f, 0.0f,    1.0f, 1.0f, 0.0f,   0.0f, 1.0f  // top left 
 	};
 
 	unsigned int indices[] =
 	{
-		0, 1, 2, //first triangle
-		1, 2, 3  //second triangle
+		0, 1, 3, // first triangle
+		1, 2, 3  // second triangle
 	};
 
 	//setting up VAO, VBO, EBO, texture
-	unsigned int VBO, VAO, EBO, texture;
+	unsigned int VBO, VAO, EBO, texture, texture1;
 	//Generating object of each
 	glGenVertexArrays(1, &VAO);
 	glGenBuffers(1, &VBO);
 	glGenBuffers(1, &EBO);
 	glGenTextures(1, &texture);
+	glGenTextures(1, &texture1);
 
 	glBindVertexArray(VAO);//bind Vertex Array object
 
@@ -81,7 +83,8 @@ int main()
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	// loading the texture to the RAM from hard drive
 	int width, height, nrChannels;
-	unsigned char* data = stbi_load("container.jpg", &width, &height, &nrChannels, 0);
+	stbi_set_flip_vertically_on_load(true);
+	unsigned char* data = stbi_load("Assets/Textures/container.jpg", &width, &height, &nrChannels, 0);
 	if (data)
 	{
 		//Transferring the image data from RAM to the GPU
@@ -94,11 +97,40 @@ int main()
 	}
 	stbi_image_free(data);
 
-	//pointing to the address of the vertex data for OpenGl
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+	glBindTexture(GL_TEXTURE_2D, texture1);
+	// set the texture wrapping/filtering options (on the currently bound texture object)
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	data = stbi_load("Assets/Textures/awesomeface.png", &width, &height, &nrChannels, 0);
+	if (data)
+	{
+		//Transferring the image data from RAM to the GPU
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+		glGenerateMipmap(GL_TEXTURE_2D);
+	}
+	else
+	{
+		std::cout << "Failed to load texture1" << std::endl;
+	}
+
+	stbi_image_free(data);
+
+	//setting up pointer for selection attributes (in this case: vertices(x,y,z), color(RGB) and texture coords(S,T)
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);	//for vertices
+	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float))); //for color
+	glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));	//for texture coordinates
+
 	glEnableVertexAttribArray(0);
+	glEnableVertexAttribArray(1);
+	glEnableVertexAttribArray(2);
 
 	glClearColor(0.2f, 0.3f, 0.4f, 1.0f);
+
+	ourShader.use();
+	ourShader.setInt("texture", 0);
+	ourShader.setInt("texture1", 1);
 
 	//render loop/Game loop
 	while (!glfwWindowShouldClose(window)) 
@@ -108,6 +140,10 @@ int main()
 		glClear(GL_COLOR_BUFFER_BIT);
 
 		ourShader.use();
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, texture);
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, texture1);
 		glBindVertexArray(VAO);
 		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 		glBindVertexArray(0);
