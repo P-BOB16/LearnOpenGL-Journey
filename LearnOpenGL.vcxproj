@@ -28,6 +28,7 @@
     <None Include="shaders\default.vs" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="include\Camera.h" />
     <ClInclude Include="include\Shader.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
